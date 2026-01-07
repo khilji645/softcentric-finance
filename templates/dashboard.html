@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3>Financial Overview — {{ selected_year }}</h3>
+<p style="color:#666;">
+This dashboard shows income received, expenses paid by each partner, settlements made, and the resulting financial position.
+</p>
+
+<style>
+  body { font-family: Arial, sans-serif; }
+  .card-container { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+  .card { flex: 1; min-width: 220px; padding: 15px; border-radius: 10px; color: #fff; font-weight: bold; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+  .income { background-color: #28a745; }
+  .expense { background-color: #dc3545; }
+  .net { background-color: #17a2b8; }
+  .partner-card { background-color: #6c757d; color: #fff; }
+  .positive { color: green; font-weight: bold; }
+  .negative { color: red; font-weight: bold; }
+  .settle-receive { background:#d4edda; color:#155724; }
+  .settle-pay { background:#f8d7da; color:#721c24; }
+  .settle-zero { background:#e2e3e5; color:#383d41; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  th, td { padding: 8px; border: 1px solid #ccc; text-align: center; }
+  th { background: #f4f4f4; }
+  .total-row { background: #f0f0f0; font-weight: bold; }
+  details { margin-bottom: 15px; }
+  .settlement-info { font-size: 0.85em; color: #fff; margin-top: 5px; display: block; }
+  .settle-receive .settlement-info { color: #155724; }
+  .settle-pay .settlement-info { color: #721c24; }
+</style>
+
+<!-- ================= FILTER ================= -->
+<form method="GET" class="filter-form">
+  <label>Year:
+    <select name="year" onchange="this.form.submit()">
+      {% for y in range(current_year-5, current_year+1) %}
+        <option value="{{ y }}" {% if selected_year==y %}selected{% endif %}>{{ y }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label>Month:
+    <select name="month" onchange="this.form.submit()">
+      <option value="all" {% if selected_month=='all' %}selected{% endif %}>All Months</option>
+      {% for m in range(1,13) %}
+        <option value="{{ m }}" {% if selected_month==m %}selected{% endif %}>{{ calendar.month_name[m] }}</option>
+      {% endfor %}
+    </select>
+  </label>
+</form>
+
+<!-- ================= SUMMARY ================= -->
+<div class="card-container">
+  <div class="card income">
+    Total Income<br><small>This period</small><br>
+    Rs {{ "%.2f"|format(total_income_pkr) }}
+  </div>
+  <div class="card expense">
+    Total Expense<br><small>This period</small><br>
+    Rs {{ "%.2f"|format(total_expense_pkr) }}
+  </div>
+  <div class="card net">
+    Net Position<br><small>Income − Expense</small><br>
+    Rs {{ "%.2f"|format(net_pkr) }}
+  </div>
+</div>
+
+<!-- ================= PARTNER SUMMARY ================= -->
+<h4>Partner Contribution & Balance (All-Time)</h4>
+<div class="card-container">
+  {% for p in partner_summary %}
+  <div class="card partner-card">
+    {{ p.name }}<br>
+    Invested: Rs {{ "%.2f"|format(p.investment) }}<br>
+    Income: Rs {{ "%.2f"|format(p.income_pkr) }}<br>
+    Expense: Rs {{ "%.2f"|format(p.expense_pkr) }}<br>
+    <span class="settlement-info">
+      Settlements Paid: Rs {{ "%.2f"|format(p.settlements_paid) }}<br>
+      Settlements Received: Rs {{ "%.2f"|format(p.settlements_received) }}
+    </span>
+    Net:
+    <span class="{{ 'positive' if p.net_pkr >= 0 else 'negative' }}">
+      Rs {{ "%.2f"|format(p.net_pkr) }}
+    </span>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ================= SETTLEMENT VIEW ================= -->
+<h4>Who Should Receive / Pay (Settlement)</h4>
+<p style="color:#666;">
+Based on net balances. Negative = Receivable, Positive = Payable.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Partner</th>
+      <th>Status</th>
+      <th>Amount (PKR)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in partner_summary %}
+    <tr class="
+      {% if p.net_pkr < 0 %}settle-receive
+      {% elif p.net_pkr > 0 %}settle-pay
+      {% else %}settle-zero{% endif %}">
+      <td>{{ p.name }}</td>
+      <td>
+        {% if p.net_pkr < 0 %}
+          Should Receive
+        {% elif p.net_pkr > 0 %}
+          Should Pay
+        {% else %}
+          Settled
+        {% endif %}
+      </td>
+      <td>
+        Rs {{ "%.2f"|format(p.net_pkr | abs) }}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- ================= MONTH-WISE PARTNER EXPENSE ================= -->
+<h4>Where Money Was Spent — Partner-wise ({{ selected_year }})</h4>
+
+<div class="card-container">
+  {% for month_name, expenses in partner_expense_by_month.items() %}
+  <div class="card" style="background:#f8f9fa; color:#000;">
+    <strong>{{ month_name }}</strong>
+    <hr>
+    {% for e in expenses %}
+      {% if e.total_expense > 0 %}
+      <div style="display:flex; justify-content:space-between;">
+        <span>{{ e.partner }}</span>
+        <span>Rs {{ "%.2f"|format(e.total_expense) }}</span>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ================= INCOME DETAILS ================= -->
+<details>
+  <summary>Detailed Income Entries (Optional)</summary>
+  <table>
+    <thead>
+      <tr>
+        <th>Client</th>
+        <th>Project</th>
+        <th>Amount</th>
+        <th>Date</th>
+        <th>Received By</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for inc in income_entries %}
+      <tr>
+        <td>{{ inc.client }}</td>
+        <td>{{ inc.project.name if inc.project else '-' }}</td>
+        <td>Rs {{ "%.2f"|format(inc.amount) }}</td>
+        <td>{{ inc.received_date }}</td>
+        <td>{{ inc.received_by.name if inc.received_by else '-' }}</td>
+        <td>{{ inc.notes }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</details>
+
+<!-- ================= OVERALL TOTALS ================= -->
+<h4>Overall Financial Status (All-Time)</h4>
+<table>
+  <tr class="total-row">
+    <td>Total Invested</td>
+    <td>Total Income</td>
+    <td>Total Expense</td>
+    <td>Overall Net</td>
+  </tr>
+  <tr>
+    <td>Rs {{ "%.2f"|format(total_investment) }}</td>
+    <td>Rs {{ "%.2f"|format(overall_income_pkr) }}</td>
+    <td>Rs {{ "%.2f"|format(overall_expense_pkr) }}</td>
+    <td class="{{ 'positive' if overall_net_pkr >= 0 else 'negative' }}">
+      Rs {{ "%.2f"|format(overall_net_pkr) }}
+    </td>
+  </tr>
+</table>
+
+{% endblock %}

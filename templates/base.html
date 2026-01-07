@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Softcenteric Expense Book</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h2>Softcenteric – Expense Book</h2>
+    <nav>
+      {% if session.get('user_name') %}
+        <span>Welcome, {{ session['user_name'] }}</span> |
+
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('settlement') }}">Settlement</a>
+
+        <a href="{{ url_for('add_income') }}">Add Income</a>
+        <a href="{{ url_for('add_expense') }}">Add Expense</a>
+
+        <a href="{{ url_for('reports') }}">Reports</a>
+        <a href="{{ url_for('inventory') }}">Inventory</a>
+
+        {% if session.get('role') == 'admin' %}
+          <a href="{{ url_for('manage_users') }}">Manage Users</a>
+          <a href="{{ url_for('manage_projects') }}">Manage Projects</a>
+        {% endif %}
+
+        <a href="{{ url_for('change_password') }}">Change Password</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Login</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

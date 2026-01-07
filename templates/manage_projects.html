@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3>{{ project_to_edit and "Edit Project" or "Add New Project" }}</h3>
+
+<form method="POST">
+  <input type="hidden" name="project_id" value="{{ project_to_edit.id if project_to_edit else '' }}">
+
+  <label>Project Name</label>
+  <input type="text" name="name" required value="{{ project_to_edit.name if project_to_edit else '' }}">
+
+  <label>Short Details</label>
+  <textarea name="details">{{ project_to_edit.details if project_to_edit else '' }}</textarea>
+
+  <label>Start Date</label>
+  <input type="date" name="start_date" value="{{ project_to_edit.start_date if project_to_edit else '' }}">
+
+  <button type="submit">{{ project_to_edit and "Update Project" or "Add Project" }}</button>
+  {% if project_to_edit %}
+    <a href="{{ url_for('manage_projects') }}">Cancel Edit</a>
+  {% endif %}
+</form>
+
+<hr>
+
+<h3>All Projects</h3>
+
+<table border="1" cellpadding="5" cellspacing="0">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Details</th>
+      <th>Start Date</th>
+      <th>Expenses</th>
+      <th>Income</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in projects %}
+    <tr>
+      <td>{{ p.name }}</td>
+      <td>{{ p.details }}</td>
+      <td>{{ p.start_date.strftime('%Y-%m-%d') if p.start_date else '' }}</td>
+      <td>{{ p.expenses|length }}</td>
+      <td>{{ p.incomes|length }}</td>
+      <td>
+        <a href="{{ url_for('manage_projects') }}?edit={{ p.id }}">Edit</a> |
+        <a href="{{ url_for('delete_project', project_id=p.id) }}" 
+           onclick="return confirm('Are you sure you want to delete this project?');">Delete</a>
+      </td>
+    </tr>
+    {% else %}
+    <tr>
+      <td colspan="6">No projects found.</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}

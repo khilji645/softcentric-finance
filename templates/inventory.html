@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 style="margin-bottom:15px;">Inventory Management</h2>
+
+<!-- ================= SUMMARY CARDS ================= -->
+<div style="display:flex; gap:20px; margin-bottom:25px; flex-wrap:wrap;">
+
+    <div style="
+        background:#0d6efd;
+        color:white;
+        padding:20px;
+        border-radius:10px;
+        min-width:260px;
+        flex:1;
+    ">
+        <h4 style="margin:0 0 8px 0;">Total Inventory Value</h4>
+        <div style="font-size:24px; font-weight:bold;">
+            Rs {{ "%.2f"|format(total_inventory_value) }}
+        </div>
+    </div>
+
+    <div style="
+        background:#198754;
+        color:white;
+        padding:20px;
+        border-radius:10px;
+        min-width:260px;
+        flex:1;
+    ">
+        <h4 style="margin:0 0 8px 0;">Total Inventory Items</h4>
+        <div style="font-size:24px; font-weight:bold;">
+            {{ items|length }}
+        </div>
+    </div>
+
+</div>
+
+<!-- ================= ADD / EDIT FORM ================= -->
+<h3>{{ item_to_edit and "Edit Inventory Item" or "Add Inventory Item" }}</h3>
+
+<form method="POST" style="max-width:700px;">
+    <input type="hidden" name="item_id" value="{{ item_to_edit.id if item_to_edit else '' }}">
+
+    <label>Item Name</label>
+    <input type="text" name="name" required
+           value="{{ item_to_edit.name if item_to_edit else '' }}">
+
+    <label>Type</label>
+    <select name="item_type" required>
+        <option value="Furniture" {% if item_to_edit and item_to_edit.item_type == 'Furniture' %}selected{% endif %}>Furniture</option>
+        <option value="PC" {% if item_to_edit and item_to_edit.item_type == 'PC' %}selected{% endif %}>PC</option>
+        <option value="Other" {% if item_to_edit and item_to_edit.item_type == 'Other' %}selected{% endif %}>Other</option>
+    </select>
+
+    <label>Quantity</label>
+    <input type="number" name="quantity" min="1" required
+           value="{{ item_to_edit.quantity if item_to_edit else 1 }}">
+
+    <label>Price per Unit (PKR)</label>
+    <input type="number" step="0.01" name="price_per_unit" required
+           value="{{ item_to_edit.price_per_unit if item_to_edit else '' }}">
+
+    <label>Contribution Date</label>
+    <input type="date" name="contribution_date" required
+           value="{{ item_to_edit.contribution_date.strftime('%Y-%m-%d') if item_to_edit else '' }}">
+
+    <label>Contributed By</label>
+    <select name="contributed_by">
+        <option value="">-- Company / Self / Unknown --</option>
+        {% for u in users %}
+            <option value="{{ u.id }}"
+                {% if item_to_edit and item_to_edit.contributed_by == u.id %}selected{% endif %}>
+                {{ u.name }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <label>Notes</label>
+    <textarea name="notes">{{ item_to_edit.notes if item_to_edit else '' }}</textarea>
+
+    <button type="submit">
+        {{ item_to_edit and "Update Item" or "Add Item" }}
+    </button>
+
+    {% if item_to_edit %}
+        <a href="{{ url_for('inventory') }}" style="margin-left:15px;">Cancel Edit</a>
+    {% endif %}
+</form>
+
+<hr>
+
+<!-- ================= INVENTORY TABLE ================= -->
+<h3>All Inventory Items</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Item Name</th>
+            <th>Type</th>
+            <th>Quantity</th>
+            <th>Price / Unit</th>
+            <th>Total Value</th>
+            <th>Date</th>
+            <th>Contributed By</th>
+            <th>Notes</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for item in items %}
+        <tr>
+            <td>{{ item.name }}</td>
+            <td>{{ item.item_type }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>Rs {{ "%.2f"|format(item.price_per_unit) }}</td>
+            <td>Rs {{ "%.2f"|format(item.total_value) }}</td>
+            <td>{{ item.contribution_date.strftime('%Y-%m-%d') }}</td>
+            <td>{{ item.contributor.name if item.contributor else 'Company / Unknown' }}</td>
+            <td>{{ item.notes }}</td>
+            <td>
+                <a href="{{ url_for('inventory') }}?edit={{ item.id }}">✏️</a>
+                <a href="{{ url_for('delete_inventory', item_id=item.id) }}"
+                   onclick="return confirm('Delete this item?');">🗑️</a>
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="9" style="text-align:center;">No inventory recorded.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+
+    {% if items %}
+    <tfoot>
+        <tr style="font-weight:bold; background:#eef6ff;">
+            <td colspan="4" style="text-align:right;">TOTAL INVENTORY VALUE</td>
+            <td>Rs {{ "%.2f"|format(total_inventory_value) }}</td>
+            <td colspan="4"></td>
+        </tr>
+    </tfoot>
+    {% endif %}
+</table>
+
+{% endblock %}

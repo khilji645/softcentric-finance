@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3>Current Financial Status (Up to {{ today }})</h3>
+
+<style>
+  body { font-family: Arial, sans-serif; }
+  .positive { color: green; font-weight: bold; }
+  .negative { color: red; font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  th, td { padding: 8px; border: 1px solid #ccc; text-align: center; }
+  th { background: #f4f4f4; }
+  .total-row { background-color: #f0f8ff; font-weight: bold; } /* soft background for totals */
+  details { margin-bottom: 15px; }
+  summary { font-weight: bold; cursor: pointer; font-size: 1.1em; }
+  .card-container { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+  .card { flex: 1; min-width: 200px; padding: 15px; border-radius: 10px; color: #fff; font-weight: bold; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.1);}
+  .income-card { background-color: #28a745; }
+  .expense-card { background-color: #dc3545; }
+  .net-card { background-color: #17a2b8; }
+</style>
+
+<!-- ================= SUMMARY CARDS ================= -->
+<div class="card-container">
+  <div class="card income-card">
+    💰<br>Total Income<br>Rs {{ "%.2f"|format(total_income_pkr) }}
+  </div>
+  <div class="card expense-card">
+    💸<br>Total Expense<br>Rs {{ "%.2f"|format(total_expense_pkr) }}
+  </div>
+  <div class="card net-card">
+    📊<br>Net Amount<br>
+    <span class="{{ 'positive' if total_net_pkr >= 0 else 'negative' }}">
+      Rs {{ "%.2f"|format(total_net_pkr) }}
+    </span>
+  </div>
+</div>
+
+<!-- ================= USER-WISE SUMMARY ================= -->
+<details open>
+  <summary>User-wise Summary</summary>
+  <table>
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Income Received (PKR)</th>
+        <th>Expense Paid (PKR)</th>
+        <th>Net (PKR)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in user_summary %}
+      <tr>
+        <td><strong>{{ r.name }}</strong></td>
+        <td>Rs {{ "%.2f"|format(r.income_pkr) }}</td>
+        <td>Rs {{ "%.2f"|format(r.expense_pkr) }}</td>
+        <td class="{{ 'positive' if r.net_pkr >= 0 else 'negative' }}">
+          Rs {{ "%.2f"|format(r.net_pkr) }}
+        </td>
+      </tr>
+      {% endfor %}
+      <tr class="total-row">
+        <td>Total</td>
+        <td>Rs {{ "%.2f"|format(total_income_pkr) }}</td>
+        <td>Rs {{ "%.2f"|format(total_expense_pkr) }}</td>
+        <td>Rs {{ "%.2f"|format(total_net_pkr) }}</td>
+      </tr>
+    </tbody>
+  </table>
+</details>
+
+<!-- ================= CATEGORY-WISE SUMMARY ================= -->
+<details open>
+  <summary>Category-wise Expense Analysis</summary>
+  <table>
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Total Expense (PKR)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for category, values in category_summary.items() %}
+      <tr>
+        <td><strong>{{ category }}</strong></td>
+        <td>Rs {{ "%.2f"|format(values["PKR"]) }}</td>
+      </tr>
+      {% endfor %}
+      <tr class="total-row">
+        <td>Total</td>
+        <td>Rs {{ "%.2f"|format(category_total_pkr) }}</td>
+      </tr>
+    </tbody>
+  </table>
+</details>
+
+<!-- ================= MISC BREAKDOWN ================= -->
+<details open>
+  <summary>Miscellaneous – Detailed Breakdown (by Expense Title)</summary>
+  {% if misc_breakdown %}
+  <table>
+    <thead>
+      <tr>
+        <th>Expense Title</th>
+        <th>Total (PKR)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for title, values in misc_breakdown.items() %}
+      <tr>
+        <td><strong>{{ title }}</strong></td>
+        <td>Rs {{ "%.2f"|format(values["PKR"]) }}</td>
+      </tr>
+      {% endfor %}
+      <tr class="total-row">
+        <td>Total</td>
+        <td>Rs {{ "%.2f"|format(misc_total_pkr) }}</td>
+      </tr>
+    </tbody>
+  </table>
+  {% else %}
+  <p>No miscellaneous expenses recorded.</p>
+  {% endif %}
+</details>
+
+<br>
+<a href="/export/excel"><strong>Export Accountant Excel</strong></a>
+
+<p style="margin-top:10px;">
+  <strong>Note:</strong><br>
+  • Expenses are calculated based on <strong>Paid By</strong><br>
+  • Income is calculated based on <strong>Received By</strong><br>
+  • Net = Income − Expense<br>
+  • Report reflects the <strong>current running financial position</strong>
+</p>
+
+{% endblock %}

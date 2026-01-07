@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3>{{ 'Edit Expense' if expense else 'Add Expense' }}</h3>
+
+<form method="POST" enctype="multipart/form-data">
+
+  {% if expense %}
+    <input type="hidden" name="expense_id" value="{{ expense.id }}">
+  {% endif %}
+
+  <label>Title</label>
+  <input type="text" name="title" required
+         value="{{ expense.title if expense else '' }}">
+
+  <label>Category</label>
+  <select name="category" required>
+    {% for c in categories %}
+      <option value="{{ c.id }}"
+        {% if expense and expense.category_id == c.id %}selected{% endif %}>
+        {{ c.name }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <label>Project (optional)</label>
+  <select name="project">
+    <option value="">--None--</option>
+    {% for p in projects %}
+      <option value="{{ p.id }}"
+        {% if expense and expense.project_id == p.id %}selected{% endif %}>
+        {{ p.name }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <label>Amount</label>
+  <input type="number" step="0.01" name="amount" required
+         value="{{ expense.amount if expense else '' }}">
+
+  <label>Currency</label>
+  <input type="text" name="currency" value="PKR" readonly>
+
+  <label>Payment Mode</label>
+  <input type="text" name="payment_mode"
+         value="{{ expense.payment_mode if expense else '' }}">
+
+  <label>Paid By</label>
+  <select name="paid_by_id">
+    <option value="">-- Company / Self / Unknown --</option>
+    {% for u in users %}
+      <option value="{{ u.id }}" 
+        {% if expense and expense.paid_by_id == u.id %}selected{% endif %}>
+        {{ u.name }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <label>Invoice (optional)</label>
+  <input type="file" name="invoice">
+  {% if expense and expense.invoice_file %}
+    <small>
+      Current:
+      <a href="{{ url_for('static', filename='uploads/' ~ expense.invoice_file) }}"
+         target="_blank">View Invoice</a>
+    </small>
+  {% endif %}
+
+  <label>Date</label>
+  <input type="date" name="date" required
+         value="{{ expense.expense_date.strftime('%Y-%m-%d')
+           if expense else datetime.utcnow().strftime('%Y-%m-%d') }}">
+
+  <label>Notes</label>
+  <textarea name="notes">{{ expense.notes if expense else '' }}</textarea>
+
+  <button type="submit">
+    {{ 'Update Expense' if expense else 'Add Expense' }}
+  </button>
+</form>
+
+<hr>
+
+<h3>Expenses – {{ month }}/{{ year }}</h3>
+
+<form method="GET">
+  <label>Month:</label>
+  <select name="month">
+    {% for m in range(1,13) %}
+      <option value="{{ m }}" {% if m == month %}selected{% endif %}>
+        {{ "%02d"|format(m) }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <label>Year:</label>
+  <input type="number" name="year" value="{{ year }}" style="width:80px;">
+
+  <button type="submit">Filter</button>
+</form>
+
+<!-- ================= PARTNER-WISE EXPENSE CARDS ================= -->
+<h4>Partner-wise Expenses</h4>
+<div style="display:flex; gap:15px; flex-wrap:wrap;">
+  {% for p in partner_summary %}
+    <div style="background:#6c757d; color:#fff; padding:10px; border-radius:8px; min-width:180px; text-align:center;">
+      👤 {{ p.name }}<br>
+      Expense: Rs {{ "%.2f"|format(p.expense_pkr_month) }}
+    </div>
+  {% endfor %}
+</div>
+
+<!-- ================= TOTAL EXPENSE CARD ================= -->
+<div style="margin-top:15px;">
+  <div style="background:#dc3545; color:#fff; padding:15px; border-radius:10px; font-weight:bold; text-align:center; width:200px;">
+    💸 Total Expense<br>Rs {{ "%.2f"|format(total_expense_month) }}
+  </div>
+</div>
+
+<!-- ================= EXPENSE TABLE ================= -->
+<table border="1" cellpadding="5" cellspacing="0" style="margin-top:10px; width:100%;">
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Title</th>
+      <th>Category</th>
+      <th>Project</th>
+      <th>Amount</th>
+      <th>Currency</th>
+      <th>Paid By</th>
+      <th>Invoice</th>
+      <th>Notes</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for e in expenses %}
+    <tr>
+      <td>{{ e.expense_date.strftime('%Y-%m-%d') }}</td>
+      <td>{{ e.title }}</td>
+      <td>{{ e.category.name if e.category else '' }}</td>
+      <td>{{ e.project.name if e.project else '' }}</td>
+      <td>{{ "%.2f"|format(e.amount) }}</td>
+      <td>PKR</td>
+      <td>{{ e.paid_by_user.name if e.paid_by_user else '-' }}</td>
+      <td>
+        {% if e.invoice_file %}
+          <a href="{{ url_for('static', filename='uploads/' ~ e.invoice_file) }}" target="_blank">View</a>
+        {% endif %}
+      </td>
+      <td>{{ e.notes }}</td>
+      <td>
+        <a href="{{ url_for('edit_expense', id=e.id) }}">Edit</a> |
+        <a href="{{ url_for('delete_expense', id=e.id) }}" onclick="return confirm('Are you sure you want to delete this expense?');">
+           Delete
+        </a>
+      </td>
+    </tr>
+    {% else %}
+    <tr>
+      <td colspan="10">No expenses found for this month.</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}
